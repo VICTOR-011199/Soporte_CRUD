@@ -1,4 +1,4 @@
-package soporte
+package models
 
 import (
 	"time"
