@@ -92,4 +92,24 @@ func UpdateReporteMensaje(w http.ResponseWriter, r *http.Request) {
 	responseJSON(w, http.StatusOK, c)
 }
 
+//delete
+
+func DeleteReporteMensaje(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+	err = config.DB.QueryRow("DELETE FROM ReporteMensaje WHERE id_reporte_mensaje = $1 RETURNING id_reporte_mensaje", id).Scan(&id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			responseJSON(w, 404, map[string]string{"error": "ReporteMensaje not found"})
+			return
+		}
+		responseJSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
+	responseJSON(w, http.StatusOK, map[string]string{"message": "ReporteMensaje deleted successfully"})
+}
 
