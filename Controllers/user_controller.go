@@ -20,6 +20,7 @@ func GetUsers(w http.ResponseWriter, r *http.Request) {
 
 	// Aquery params dinamicos
 	name := r.URL.Query().Get("name")
+	
 	email := r.URL.Query().Get("email")
 
 	if name != "" {
