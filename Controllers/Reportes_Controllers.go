@@ -65,6 +65,31 @@ func CreateReporteMensaje(w http.ResponseWriter, r *http.Request) {
 	responseJSON(w, 201, c)
 }
 
+//update
 
+func UpdateReporteMensaje(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	_, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+	var c models.ReporteMensaje
+	err = json.NewDecoder(r.Body).Decode(&c)
+	if err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+	err = config.DB.QueryRow("UPDATE ReporteMensaje SET id_reportes = $1, id_remitente = $2, mensaje = $3, archivo_url =$4, activo =$5, creado_en =$6, actualizado_en =$7 WHERE id_reporte_mensaje = $8 RETURNING id ", c.IDReporte, &c.IDRemitente, &c.Mensaje, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.IDReporteMensaje)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			responseJSON(w, 404, map[string]string{"error": "ReporteMensaje not found"})
+			return
+		}
+		responseJSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
+	responseJSON(w, http.StatusOK, c)
+}
 
 
