@@ -34,6 +34,6 @@ func main() {
 
 	routes.RegisterReportes(r)
 
-	log.Println("Server started on port 5432")
-	http.ListenAndServe(":5432", r)
+	log.Println("Server started on port 8082")
+	http.ListenAndServe(":8082", r)
 }

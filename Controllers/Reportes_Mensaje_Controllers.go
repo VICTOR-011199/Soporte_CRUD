@@ -23,7 +23,7 @@ func responseJSON(w http.ResponseWriter, status int, payload interface{}) {
 // get all
 
 func GetAllReporteMensaje(w http.ResponseWriter, r *http.Request) {
-	rows, err := config.DB.Query("SELECT id_reporte_mensajes, id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en FROM ReporteMensaje")
+	rows, err := config.DB.Query("SELECT id_reporte_mensajes, id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en FROM reporte_mensajes")
 	if err != nil {
 		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
@@ -58,7 +58,7 @@ func CreateReporteMensaje(w http.ResponseWriter, r *http.Request) {
 	var c models.ReporteMensaje
 	json.NewDecoder(r.Body).Decode(&c)
 
-	err := config.DB.QueryRow("INSERT INTO ReporteMensaje (id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en) VALUES ($1, $2) RETURNING id_reporte_mensaje", c.IDReporte, &c.IDRemitente, &c.Mensaje, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.IDReporteMensaje)
+	err := config.DB.QueryRow("INSERT INTO reporte_mensajes (id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en) VALUES ($1, $2) RETURNING id_reporte_mensaje", c.IDReporte, &c.IDRemitente, &c.Mensaje, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.IDReporteMensaje)
 	if err != nil {
 		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
@@ -81,7 +81,7 @@ func UpdateReporteMensaje(w http.ResponseWriter, r *http.Request) {
 		responseJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	err = config.DB.QueryRow("UPDATE ReporteMensaje SET id_reportes = $1, id_remitente = $2, mensaje = $3, archivo_url =$4, activo =$5, creado_en =$6, actualizado_en =$7 WHERE id_reporte_mensaje = $8 RETURNING id ", c.IDReporte, &c.IDRemitente, &c.Mensaje, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.IDReporteMensaje)
+	err = config.DB.QueryRow("UPDATE reporte_mensajes SET id_reportes = $1, id_remitente = $2, mensaje = $3, archivo_url =$4, activo =$5, creado_en =$6, actualizado_en =$7 WHERE id_reporte_mensaje = $8 RETURNING id ", c.IDReporte, &c.IDRemitente, &c.Mensaje, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.IDReporteMensaje)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			responseJSON(w, 404, map[string]string{"error": "ReporteMensaje not found"})
@@ -102,7 +102,7 @@ func DeleteReporteMensaje(w http.ResponseWriter, r *http.Request) {
 		responseJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	err = config.DB.QueryRow("DELETE FROM ReporteMensaje WHERE id_reporte_mensaje = $1 RETURNING id_reporte_mensaje", id).Scan(&id)
+	err = config.DB.QueryRow("DELETE FROM reporte_mensajes WHERE id_reporte_mensaje = $1 RETURNING id_reporte_mensaje", id).Scan(&id)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			responseJSON(w, 404, map[string]string{"error": "ReporteMensaje not found"})
