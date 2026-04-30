@@ -1,18 +1,17 @@
 package routes
 
-import(
+import (
 	"Proyecto_JOBSY/controllers"
-	"github.com/gorilla/mux"
 
+	"github.com/gorilla/mux"
 )
 
 //Registro de rutas para la tabla usuario
 
-func RegisterReporteMensaje_routes(r *mux.Router){
-	r.HandleFunc("/users", controllers.GetReporteMensaje).Methods("GET")
-	r.HandleFunc("/users/{id}", controllers.GetReporteMensajeByID).Methods("GET")
-	r.HandleFunc("/users", controllers.CreateReporteMensaje).Methods("POST")
-	r.HandleFunc("/users/{id}", controllers.UpdateReporteMensaje).Methods("PUT")
-	r.HandleFunc("/users/{id}", controllers.DeleteReporteMensaje).Methods("DELETE")
-
+func RegisterReportes(r *mux.Router) {
+	r.HandleFunc("Reporte", controllers.GetReporte).Methods("GET")
+	r.HandleFunc("/Reporte/{id}", controllers.GetReporteByID).Methods("GET")
+	r.HandleFunc("/Reporte", controllers.CreateReporte).Methods("POST")
+	r.HandleFunc("/Reporte/{id}", controllers.UpdateReporte).Methods("PUT")
+	r.HandleFunc("/Reporte/{id}", controllers.DeleteReporte).Methods("DELETE")
 }

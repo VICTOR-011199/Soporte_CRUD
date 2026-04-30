@@ -5,11 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	
 
 	"Proyecto_JOBSY/config"
 	"Proyecto_JOBSY/models"
-	
 
 	"github.com/gorilla/mux" // Libreria para crear rutas y manejar solicitudes HTTP
 )
@@ -41,7 +39,7 @@ func GetReporte(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var c models.Reporte
 
-		rows.Scan(&c.IDReporte, &c.IDUsuario, &c.IDTipoReporte, &c.Descripcion, &c.ArchivoURL, &c.IDEstadoReporte, &c.Activo, &c.CreadoEn, &c.ActualizadoEn)
+		rows.Scan(&c.ID_Reporte, &c.ID_Usuario, &c.ID_TipoReporte, &c.Descripcion, &c.ArchivoURL, &c.IDEstadoReporte, &c.Activo, &c.CreadoEn, &c.ActualizadoEn)
 		users = append(users, c)
 	}
 	json.NewEncoder(w).Encode(users)
@@ -56,8 +54,8 @@ func GetReporteByID(w http.ResponseWriter, r *http.Request) {
 	var c models.Reporte
 
 	err := config.DB.QueryRow(
-		"SELECT id, name, email, active FROM users WHERE id = $1", id).Scan(&c.IDReporte, &c.IDUsuario, &c.IDTipoReporte, &c.Descripcion, &c.ArchivoURL, &c.IDEstadoReporte, &c.Activo, &c.CreadoEn, &c.ActualizadoEn)
-		fmt.Println("variable c", c)
+		"SELECT id, name, email, active FROM users WHERE id = $1", id).Scan(&c.ID_Reporte, &c.ID_Usuario, &c.ID_TipoReporte, &c.Descripcion, &c.ArchivoURL, &c.IDEstadoReporte, &c.Activo, &c.CreadoEn, &c.ActualizadoEn)
+	fmt.Println("variable c", c)
 	if err == sql.ErrNoRows {
 		http.Error(w, "Usuario no encontrado", http.StatusNotFound)
 		return
@@ -76,7 +74,7 @@ func CreateReporte(w http.ResponseWriter, r *http.Request) {
 
 	err = config.DB.QueryRow(
 		"INSERT INTO Reporte (id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en) VALUES ($1, $2) RETURNING id_reporte",
-		 c.IDReporte, &c.IDReporte, &c.Descripcion, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.IDReporte)
+		c.ID_Reporte, &c.ID_Reporte, &c.Descripcion, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.ID_Reporte)
 	if err != nil {
 		http.Error(w, "Error al crear usuario: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -95,7 +93,7 @@ func UpdateReporte(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(r.Body).Decode(&c)
 
 	_, err := config.DB.Exec("UPDATE Reporte SET id_reportes = $1, id_remitente = $2, mensaje = $3, archivo_url =$4, activo =$5, creado_en =$6, actualizado_en =$7 WHERE id_reporte = $8",
-		c.IDReporte, &c.IDReporte, &c.Descripcion, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn, id)
+		c.ID_Reporte, &c.ID_Reporte, &c.Descripcion, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn, id)
 	if err != nil {
 		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
@@ -117,4 +115,3 @@ func DeleteReporte(w http.ResponseWriter, r *http.Request) {
 	}
 	fmt.Fprintf(w, "reporte eliminado")
 }
-
