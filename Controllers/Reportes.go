@@ -3,29 +3,29 @@ package controllers
 import (
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"net/http"
+	"strconv"
 
 	"Proyecto_JOBSY/config"
 	"Proyecto_JOBSY/models"
 
-	"github.com/gorilla/mux" // Libreria para crear rutas y manejar solicitudes HTTP
+	"github.com/gorilla/mux"
 )
 
-// GetReporte obtiene todos los usuarios de la base de datos
+// GetReporte obtiene todos los reportes de la base de datos
 func GetReporte(w http.ResponseWriter, r *http.Request) {
-	query := "SELECT id_reporte_mensajes, id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en FROM reportes WHERE 1=1"
+	// FIX: tabla correcta "reportes", columnas correctas según soporte.reportes
+	query := "SELECT id_reportes, id_usuarios, id_tipo, descripcion, archivo_url, id_estado, activo, creado_en, actualizado_en FROM reportes WHERE 1=1"
 
-	// Aquery params dinamicos
-	name := r.URL.Query().Get("name")
-	email := r.URL.Query().Get("email")
+	// Filtros opcionales por descripcion o estado
+	descripcion := r.URL.Query().Get("descripcion")
+	idEstado := r.URL.Query().Get("id_estado")
 
-	if name != "" {
-		query += " AND name ILIKE '%" + name + "%'"
+	if descripcion != "" {
+		query += " AND descripcion ILIKE '%" + descripcion + "%'"
 	}
-
-	if email != "" {
-		query += " AND email ILIKE '%" + email + "%'"
+	if idEstado != "" {
+		query += " AND id_estado = " + idEstado
 	}
 
 	rows, err := config.DB.Query(query)
@@ -34,84 +34,121 @@ func GetReporte(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	var users []models.Reporte
 
+	var list []models.Reporte
 	for rows.Next() {
 		var c models.Reporte
-
-		rows.Scan(&c.ID_Reporte, &c.ID_Usuario, &c.ID_TipoReporte, &c.Descripcion, &c.ArchivoURL, &c.IDEstadoReporte, &c.Activo, &c.CreadoEn, &c.ActualizadoEn)
-		users = append(users, c)
+		rows.Scan(
+			&c.IDReporte, &c.IDUsuario, &c.IDTipo,
+			&c.Descripcion, &c.ArchivoURL, &c.IDEstado,
+			&c.Activo, &c.CreadoEn, &c.ActualizadoEn,
+		)
+		list = append(list, c)
 	}
-	json.NewEncoder(w).Encode(users)
+	responseJSON(w, 200, list)
 }
 
-// GetReporte obtiene un usuario por su ID
+// GetReporteByID obtiene un reporte por su ID
 func GetReporteByID(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id := params["id"]
-	fmt.Println("Este es el id", id)
+	id := mux.Vars(r)["id"]
 
 	var c models.Reporte
-
+	// FIX: SELECT con todas las columnas correctas + FROM reportes + WHERE correcto
 	err := config.DB.QueryRow(
-		"SELECT id, name, email, active FROM users WHERE id = $1", id).Scan(&c.ID_Reporte, &c.ID_Usuario, &c.ID_TipoReporte, &c.Descripcion, &c.ArchivoURL, &c.IDEstadoReporte, &c.Activo, &c.CreadoEn, &c.ActualizadoEn)
-	fmt.Println("variable c", c)
-	if err == sql.ErrNoRows {
-		http.Error(w, "Usuario no encontrado", http.StatusNotFound)
+		`SELECT id_reportes, id_usuarios, id_tipo, descripcion, archivo_url,
+		        id_estado, activo, creado_en, actualizado_en
+		 FROM reportes WHERE id_reportes = $1`, id,
+	).Scan(
+		&c.IDReporte, &c.IDUsuario, &c.IDTipo,
+		&c.Descripcion, &c.ArchivoURL, &c.IDEstado,
+		&c.Activo, &c.CreadoEn, &c.ActualizadoEn,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			responseJSON(w, 404, map[string]string{"error": "Reporte not found"})
+			return
+		}
+		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	json.NewEncoder(w).Encode(c)
+	responseJSON(w, 200, c)
 }
 
-// CreateReporte crea un nuevo usuario en la base de datos
+// CreateReporte crea un nuevo reporte en la base de datos
 func CreateReporte(w http.ResponseWriter, r *http.Request) {
 	var c models.Reporte
-	err := json.NewDecoder(r.Body).Decode(&c)
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+
+	// FIX: tabla "reportes", columnas y placeholders correctos ($1..$6),
+	//      sin & en los parámetros, RETURNING id_reportes
+	err := config.DB.QueryRow(
+		`INSERT INTO reportes (id_usuarios, id_tipo, descripcion, archivo_url, id_estado, activo)
+		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id_reportes`,
+		c.IDUsuario, c.IDTipo, c.Descripcion, c.ArchivoURL, c.IDEstado, c.Activo,
+	).Scan(&c.IDReporte)
 	if err != nil {
 		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-
-	err = config.DB.QueryRow(
-		"INSERT INTO Reporte (id_reportes, id_remitente, mensaje, archivo_url, activo, creado_en, actualizado_en) VALUES ($1, $2) RETURNING id_reporte",
-		c.ID_Reporte, &c.ID_Reporte, &c.Descripcion, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn).Scan(&c.ID_Reporte)
-	if err != nil {
-		http.Error(w, "Error al crear usuario: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(c)
+	responseJSON(w, 201, c)
 }
 
-// updateReporte actualiza un usuario existente en la base de datos
-
+// UpdateReporte actualiza un reporte existente
 func UpdateReporte(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id := params["id"]
-	var c models.Reporte
-
-	json.NewDecoder(r.Body).Decode(&c)
-
-	_, err := config.DB.Exec("UPDATE Reporte SET id_reportes = $1, id_remitente = $2, mensaje = $3, archivo_url =$4, activo =$5, creado_en =$6, actualizado_en =$7 WHERE id_reporte = $8",
-		c.ID_Reporte, &c.ID_Reporte, &c.Descripcion, &c.ArchivoURL, &c.Activo, &c.CreadoEn, &c.ActualizadoEn, id)
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
 	if err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+
+	var c models.Reporte
+	if err = json.NewDecoder(r.Body).Decode(&c); err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+
+	// FIX: tabla "reportes", columnas correctas, RETURNING id_reportes, sin & en parámetros
+	err = config.DB.QueryRow(
+		`UPDATE reportes
+		 SET id_usuarios=$1, id_tipo=$2, descripcion=$3, archivo_url=$4, id_estado=$5, activo=$6, actualizado_en=NOW()
+		 WHERE id_reportes=$7 RETURNING id_reportes`,
+		c.IDUsuario, c.IDTipo, c.Descripcion, c.ArchivoURL, c.IDEstado, c.Activo, id,
+	).Scan(&c.IDReporte)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			responseJSON(w, 404, map[string]string{"error": "Reporte not found"})
+			return
+		}
 		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	fmt.Fprintf(w, "Reporte updated successfully")
-
+	responseJSON(w, http.StatusOK, c)
 }
 
-// DeleteReporte elimina un usuario de la base de datos
+// DeleteReporte elimina un reporte de la base de datos
 func DeleteReporte(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id := params["id"]
-
-	_, err := config.DB.Exec("DELETE FROM reporte WHERE id = $1", id)
-
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
 	if err != nil {
+		responseJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+
+	// FIX: tabla "reportes", columna correcta id_reportes
+	err = config.DB.QueryRow(
+		"DELETE FROM reportes WHERE id_reportes = $1 RETURNING id_reportes", id,
+	).Scan(&id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			responseJSON(w, 404, map[string]string{"error": "Reporte not found"})
+			return
+		}
 		responseJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	fmt.Fprintf(w, "reporte eliminado")
+	responseJSON(w, http.StatusOK, map[string]string{"message": "Reporte deleted successfully"})
 }

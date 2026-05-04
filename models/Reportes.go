@@ -4,14 +4,15 @@ import (
 	"time"
 )
 
+
 type Reporte struct {
-	ID_Reporte      int       `db:"id_reportes"        json:"id_reporte"`
-	ID_Usuario      int       `db:"id_usuarios"        json:"id_usuario"`
-	ID_TipoReporte  int       `db:"id_tipo_reporte"    json:"id_tipo_reporte"`
-	Descripcion     string    `db:"descripcion"        json:"descripcion"`
-	ArchivoURL      *string   `db:"archivo_url"        json:"archivo_url,omitempty"`
-	IDEstadoReporte int       `db:"id_estado_reporte"  json:"id_estado_reporte"`
-	Activo          bool      `db:"activo"             json:"activo"`
-	CreadoEn        time.Time `db:"creado_en"          json:"creado_en"`
-	ActualizadoEn   time.Time `db:"actualizado_en"     json:"actualizado_en"`
+	IDReporte   int       `json:"id_reporte"`
+	IDUsuario   int       `json:"id_usuario"`
+	IDTipo      int       `json:"id_tipo"`     
+	Descripcion string    `json:"descripcion"`
+	ArchivoURL  *string   `json:"archivo_url,omitempty"`
+	IDEstado    int       `json:"id_estado"`   
+	Activo      bool      `json:"activo"`
+	CreadoEn    time.Time `json:"creado_en"`
+	ActualizadoEn time.Time `json:"actualizado_en"`
 }
